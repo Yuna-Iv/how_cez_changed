@@ -1,0 +1,20 @@
+{
+  "source": "USGS Landsat Collection 2 Level-2 через Microsoft Planetary Computer (колекція landsat-c2-l2)",
+  "bbox_lonlat": [
+    29.6,
+    50.9,
+    30.7,
+    51.62
+  ],
+  "crs": "EPSG:32636",
+  "pixel_m": 60,
+  "width": 1331,
+  "height": 1384,
+  "plant_px": [
+    621.3981016175841,
+    453.6860252928144
+  ],
+  "rgb": "clip(reflectance / 0.25, 0, 1) ** 0.6 * 255, однаково для всіх дат",
+  "ndvi": "(NIR - red) / (NIR + red), PNG = (NDVI + 1) * 127.5",
+  "qa": "0 чисто, 1 хмара, 2 тінь, 3 сніг"
+}

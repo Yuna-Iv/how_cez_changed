@@ -1,6 +1,3 @@
-landsat_raw/
-data/
-figures/
-results/
 .ipynb_checkpoints/
 __pycache__/
+.DS_Store

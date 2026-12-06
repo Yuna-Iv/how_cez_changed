@@ -1,4 +1,4 @@
-"""Хелпери, використовуються в Main.ipynb."""
+"""Функції проєкту «Як змінилася ЧЗВ за 40 років». Використовуються в Main.ipynb."""
 from pathlib import Path
 
 import cv2
@@ -69,8 +69,16 @@ def prepare_scene(data, date, box, out_w):
     qa = Image.open(data / "qa" / name).convert("L").crop(box).resize(size, Image.NEAREST)
     bgr = cv2.cvtColor(np.asarray(rgb), cv2.COLOR_RGB2BGR)
     qa = np.asarray(qa)
-    return {"bgr": bgr, "ndvi": np.asarray(ndvi).astype(np.float32) / 127.5 - 1, "qa": qa,
-            "valid": (qa == QA_CLEAR) & (bgr.max(axis=2) > 0)}
+    white = white_mask(bgr)
+    return {"bgr": bgr, "ndvi": np.asarray(ndvi).astype(np.float32) / 127.5 - 1, "qa": qa, "white": white,
+            "valid": (qa == QA_CLEAR) & (white == 0) & (bgr.max(axis=2) > 0)}
+
+
+def white_mask(bgr):
+    """Наша маска хмар: біле й ненасичене (inRange), трохи розширене, бо QA_PIXEL пропускає частину хмар."""
+    hsv = cv2.cvtColor(bgr, cv2.COLOR_BGR2HSV)
+    m = cv2.inRange(hsv, (0, 0, 190), (179, 50, 255))
+    return cv2.dilate(m, np.ones((7, 7), np.uint8))
 
 
 def hsv_range(bgr, veg_ref):
@@ -99,8 +107,15 @@ def otsu_threshold(bgr, lower, upper, valid):
     return int(t)
 
 
+def calibrate(scene, ndvi_min=0.5):
+    """Межі inRange і поріг Отсу за пікселями цього ж знімка, де NDVI > ndvi_min (навчальні зразки)."""
+    ref = ((scene["ndvi"] > ndvi_min) & scene["valid"]).astype(np.uint8) * 255
+    lo, up = hsv_range(scene["bgr"], ref)
+    return lo, up, otsu_threshold(scene["bgr"], lo, up, scene["valid"])
+
+
 def classify(bgr, lower, upper, t):
-    """Маски veg, forest, field (0/255) з однаковим порогом t для всіх дат."""
+    """Маски veg, forest, field (0/255): рослинність inRange, ліс - темніша за поріг t."""
     veg, hsv = veg_mask(bgr, lower, upper)
     forest = ((hsv[..., 2] <= t) & (veg > 0)).astype(np.uint8) * 255
     k = np.ones((3, 3), np.uint8)
@@ -156,9 +171,12 @@ def overlay(bgr, mask, color=(255, 0, 0), alpha=0.5):
     return cv2.addWeighted(layer, alpha, rgb, 1 - alpha, 0)
 
 
-def qa_overlay(rgb, qa):
-    """Хмари жовтим, тіні фіолетовим, сніг блакитним."""
+def qa_overlay(rgb, qa, white=None):
+    """Хмари з QA жовтим, тіні фіолетовим, сніг блакитним, хмари з нашої маски (яких немає в QA) помаранчевим."""
     out = rgb.copy()
+    if white is not None:
+        extra = (white > 0) & (qa == QA_CLEAR)
+        out[extra] = (0.55 * np.array((255, 120, 0)) + 0.45 * out[extra]).astype(np.uint8)
     for code, color in ((QA_CLOUD, (255, 235, 0)), (QA_SHADOW, (200, 0, 255)), (QA_SNOW, (0, 230, 255))):
         out[qa == code] = (0.55 * np.array(color) + 0.45 * out[qa == code]).astype(np.uint8)
     return out
@@ -182,10 +200,13 @@ def change_map(lost, kept, new):
     return vis
 
 
-def class_picture(cls):
+def class_picture(cls, valid=None):
+    """Ліс темно-зелений, поле світло-зелене, інше бежеве, хмари/тіні/сніг (не valid) сірі."""
     vis = np.full((*cls.shape, 3), (225, 215, 190), np.uint8)
     vis[cls == FIELD] = (170, 215, 110)
     vis[cls == FOREST] = (20, 110, 50)
+    if valid is not None:
+        vis[~valid] = (150, 150, 150)
     return vis
 
 
@@ -194,7 +215,7 @@ def verification_figure(rows, save=None):
     fig, axes = plt.subplots(len(rows), 3, figsize=(13, 3.6 * len(rows)))
     axes = np.atleast_2d(axes)
     for ax_row, r in zip(axes, rows):
-        panels = [qa_overlay(to_rgb(r["bgr"]), r["qa"]), overlay(r["bgr"], r["forest"], (255, 0, 0), 0.55),
+        panels = [qa_overlay(to_rgb(r["bgr"]), r["qa"], r.get("white")), overlay(r["bgr"], r["forest"], (255, 0, 0), 0.55),
                   compare_to_reference(r["bgr"], r["veg"], r["ref_veg"])]
         names = [r["title"], "маска лісу (червоним)", "рослинність: червоний - зайве, синій - пропущене"]
         for ax, img, t in zip(ax_row, panels, names):

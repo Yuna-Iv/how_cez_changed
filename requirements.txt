@@ -1,7 +1,5 @@
+pillow
+opencv-python
 numpy
 pandas
 matplotlib
-pillow
-opencv-python
-rasterio
-jupyter
