@@ -1,6 +1,0 @@
-# лише для tools/download_landsat.py (у ноутбуці не використовуються)
-pystac-client
-planetary-computer
-rasterio
-numpy
-pillow

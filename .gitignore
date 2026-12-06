@@ -1,7 +1,6 @@
-# згенероване ноутбуком (можна закомітити, якщо хочете показати результати на GitHub)
-data/prepared/*.png
+landsat_raw/
+data/
+figures/
+results/
 .ipynb_checkpoints/
 __pycache__/
-.DS_Store
-venv/
-.venv/
