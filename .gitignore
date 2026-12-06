@@ -1,0 +1,7 @@
+# згенероване ноутбуком (можна закомітити, якщо хочете показати результати на GitHub)
+data/prepared/*.png
+.ipynb_checkpoints/
+__pycache__/
+.DS_Store
+venv/
+.venv/

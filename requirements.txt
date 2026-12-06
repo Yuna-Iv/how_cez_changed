@@ -1,0 +1,6 @@
+pillow>=10
+opencv-python>=4.8
+numpy
+pandas
+matplotlib
+jupyter
