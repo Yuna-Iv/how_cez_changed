@@ -5,3 +5,5 @@ pillow
 opencv-python
 rasterio
 jupyter
+pystac-client
+planetary-computer
